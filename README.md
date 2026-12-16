@@ -17,8 +17,8 @@ Beim ersten Start lädt die App die Tracking-Modelle von Google (ca. 30 MB) und 
 
 ## Neue Version veröffentlichen
 1. Version in `package.json` erhöhen und in `CHANGELOG.md` einen Abschnitt `## x.y.z` schreiben.
-2. Committen, dann Tag pushen: `git tag vx.y.z && git push origin main vx.y.z`
-3. GitHub Actions baut den Installer und legt das Release an. Die App findet es automatisch.
+2. Auf `main` pushen.
+3. GitHub Actions baut den Installer und legt das Release `vx.y.z` an. Die App findet es automatisch (Einstellungen → Updates).
 
 ## Selbst bauen
 Node.js 20.19+: `npm install`, dann `npm start` (Entwicklung) oder `npm run dist` (Installer in `dist/`, unter Linux/macOS mit NSIS aus dem electron-builder-Cache oder `apt install nsis`).
