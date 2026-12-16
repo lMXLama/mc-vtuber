@@ -3,8 +3,10 @@
 VTuber-App für Windows: dein Minecraft-Skin oder ein VRM-Modell, gesteuert über deine Webcam (Kopf, Augen, Mund, Arme, Hände, Finger) und dein Mikrofon. Mit OBS-Overlay und Desktop-Overlay.
 Basiert auf [minecraft-vtuber](https://github.com/niam-n/minecraft-vtuber) von niam-n.
 
+**Website:** https://lmxlama.github.io/mc-vtuber/ (Ordner `docs/`, über GitHub Pages)
+
 ## Installieren
-Neueste `MC-VTuber-Setup-x.y.z.exe` unter **Releases** herunterladen und ausführen (keine Admin-Rechte nötig). Danach aktualisiert sich die App selbst (Einstellungen → Updates).
+Neueste `MC-VTuber-Setup.exe` unter **Releases** oder auf der Website herunterladen und ausführen (keine Admin-Rechte nötig). Danach aktualisiert sich die App selbst (Einstellungen → Updates).
 
 ## Benutzen
 - **Avatare:** Mehrere Avatare, jeder mit eigenen Einstellungen. „Neuer Avatar“: Minecraft-Skin, eigene .vrm-Datei oder aus der Galerie.

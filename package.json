@@ -1,7 +1,7 @@
 {
   "name": "mc-vtuber",
   "productName": "MC VTuber",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "VTuber-App f\u00fcr Minecraft-Skins und VRM-Modelle mit Webcam-Tracking",
   "main": "electron/main.js",
   "author": "L_MX_",

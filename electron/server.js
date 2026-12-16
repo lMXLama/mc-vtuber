@@ -209,6 +209,26 @@ function startServer(opts) {
     json(res, 200, a);
   }
 
+  /** Minecraft skin by player name: Mojang's API first, mc-heads.net as a fallback. */
+  async function handleSkin(req, res, name) {
+    if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) return send(res, 400, 'Ungültiger Name');
+    let png = null, slim = false, notFound = false;
+    try {
+      const prof = JSON.parse((await download(`https://api.mojang.com/users/profiles/minecraft/${name}`)).toString());
+      const full = JSON.parse((await download(`https://sessionserver.mojang.com/session/minecraft/profile/${prof.id}`)).toString());
+      const prop = (full.properties || []).find((p) => p.name === 'textures');
+      const tex = JSON.parse(Buffer.from(prop.value, 'base64').toString());
+      const skin = tex.textures?.SKIN;
+      if (skin?.url) { png = await download(skin.url.replace(/^http:/, 'https:')); slim = skin.metadata?.model === 'slim'; }
+    } catch (e) { if (/HTTP (404|204)/.test(e.message) || e instanceof SyntaxError) notFound = true; log(`skin ${name} (Mojang): ${e.message}`); }
+    if (!png && !notFound) {
+      try { png = await download(`https://mc-heads.net/skin/${name}`); } catch (e) { log(`skin ${name} (mc-heads): ${e.message}`); }
+    }
+    if (!png || png.toString('latin1', 1, 4) !== 'PNG') return send(res, notFound ? 404 : 502, notFound ? 'Not found' : 'Skin download failed');
+    res.writeHead(200, { 'Content-Type': 'image/png', 'X-Skin-Model': slim ? 'slim' : 'classic', 'Cache-Control': 'no-store' });
+    res.end(png);
+  }
+
   /** Registry JSON from GitHub, cached so the gallery still opens offline. */
   async function handleCatalog(req, res, name) {
     if (!/^(projects|avatars\/[\w.-]+)\.json$/.test(name)) return send(res, 400);
@@ -246,6 +266,7 @@ function startServer(opts) {
       return handleAvatars(req, res, urlPath.slice(13).split('/').filter(Boolean))
         .catch((e) => { log(`avatars: ${e.message}`); if (!res.headersSent) send(res, e.code || 500, e.message); });
     }
+    if (urlPath.startsWith('/api/skin/')) return handleSkin(req, res, urlPath.slice(10)).catch((e) => send(res, 502, e.message));
     if (urlPath.startsWith('/api/catalog/')) return handleCatalog(req, res, urlPath.slice(13)).catch((e) => send(res, 500, e.message));
     if (urlPath.startsWith('/models/')) return handleModel(req, res, urlPath.slice(8));
     if (urlPath === '/' || urlPath === '/overlay' || urlPath === '/overlay/') urlPath = '/index.html';

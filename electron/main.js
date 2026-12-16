@@ -31,7 +31,7 @@ let quitting = false;
 let updater = null;
 
 // ---- App settings (not per avatar) ----------------------------------------------------------
-const APP_DEFAULTS = { startView: 'home', autoCheck: true, autoDownload: true, installOnQuit: true, openAtLogin: false, animations: true };
+const APP_DEFAULTS = { language: '', onboarded: false, startView: 'home', autoCheck: true, autoDownload: true, installOnQuit: true, openAtLogin: false, animations: true };
 const appSettingsFile = () => path.join(app.getPath('userData'), 'app-settings.json');
 let appSettings = { ...APP_DEFAULTS };
 function loadAppSettings() { try { appSettings = { ...APP_DEFAULTS, ...JSON.parse(fs.readFileSync(appSettingsFile(), 'utf8')) }; } catch {} }
@@ -200,7 +200,7 @@ function applyLock() {
   overlayWin.webContents.send('overlay:state', overlayState());
 }
 
-function overlayState() { return { open: !!overlayWin, locked: overlayLocked, shortcut: 'Strg+Umschalt+L' }; }
+function overlayState() { return { open: !!overlayWin, locked: overlayLocked, shortcut: appSettings.language === 'en' ? 'Ctrl+Shift+L' : 'Strg+Umschalt+L' }; }
 function broadcastOverlayState() {
   const st = overlayState();
   mainWin?.webContents.send('overlay:state', st);
@@ -226,17 +226,22 @@ function createTray() {
   } catch (e) { console.warn('Tray not available', e); }
 }
 function showMain() { if (!mainWin) return; if (mainWin.isMinimized()) mainWin.restore(); mainWin.show(); mainWin.focus(); }
+const TRAY_TEXT = {
+  de: ['MC VTuber öffnen', 'Desktop-Overlay anzeigen', 'Overlay fixieren (Klicks durchlassen)', 'OBS-Overlay-URL kopieren', 'Datenordner öffnen', 'Beenden'],
+  en: ['Open MC VTuber', 'Show desktop overlay', 'Lock overlay (click-through)', 'Copy OBS overlay URL', 'Open data folder', 'Quit'],
+};
 function updateTrayMenu() {
   if (!tray) return;
+  const T = TRAY_TEXT[appSettings.language === 'en' ? 'en' : 'de'];
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'MC VTuber öffnen', click: showMain },
+    { label: T[0], click: showMain },
     { type: 'separator' },
-    { label: 'Desktop-Overlay anzeigen', type: 'checkbox', checked: !!overlayWin, click: (i) => setOverlay({ open: i.checked }) },
-    { label: 'Overlay fixieren (Klicks durchlassen)', type: 'checkbox', checked: overlayLocked, enabled: !!overlayWin, click: (i) => setOverlay({ locked: i.checked }) },
-    { label: 'OBS-Overlay-URL kopieren', click: () => clipboard.writeText(base + '/overlay') },
+    { label: T[1], type: 'checkbox', checked: !!overlayWin, click: (i) => setOverlay({ open: i.checked }) },
+    { label: T[2], type: 'checkbox', checked: overlayLocked, enabled: !!overlayWin, click: (i) => setOverlay({ locked: i.checked }) },
+    { label: T[3], click: () => clipboard.writeText(base + '/overlay') },
     { type: 'separator' },
-    { label: 'Datenordner öffnen', click: () => shell.openPath(app.getPath('userData')) },
-    { label: 'Beenden', click: () => { quitting = true; app.quit(); } },
+    { label: T[4], click: () => shell.openPath(app.getPath('userData')) },
+    { label: T[5], click: () => { quitting = true; app.quit(); } },
   ]));
 }
 
@@ -262,6 +267,7 @@ ipcMain.handle('settings:set', (_e, patch) => {
   for (const [k, v] of Object.entries(patch || {})) if (k in APP_DEFAULTS && typeof v === typeof APP_DEFAULTS[k]) appSettings[k] = v;
   if ('openAtLogin' in (patch || {}) && process.platform === 'win32') app.setLoginItemSettings({ openAtLogin: !!patch.openAtLogin });
   saveAppSettings();
+  if ('language' in (patch || {})) updateTrayMenu();
   return appSettings;
 });
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), port: srv?.port, base, dataPath: app.getPath('userData'), maximized: !!mainWin?.isMaximized() }));

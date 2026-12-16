@@ -74,8 +74,10 @@ export async function skinFromFile(file) {
 export async function skinFromUsername(name) {
   name = name.trim();
   if (!/^[A-Za-z0-9_]{1,16}$/.test(name)) throw new Error('Das ist kein gültiger Minecraft-Name');
-  const res = await fetch(`https://mc-heads.net/skin/${encodeURIComponent(name)}`);
-  if (!res.ok) throw new Error(`Skin nicht gefunden (${res.status})`);
+  // The app's server asks Mojang (and falls back to mc-heads.net), so there are no CORS problems.
+  const res = await fetch(`/api/skin/${encodeURIComponent(name)}`);
+  if (res.status === 404) throw new Error(`Zu „${name}“ gibt es keinen Minecraft-Account oder Skin.`);
+  if (!res.ok) throw new Error(`Skin konnte nicht geladen werden (${res.status}). Bist du online?`);
   const url = URL.createObjectURL(await res.blob());
   try { return prepareSkin(await loadImage(url)); } finally { URL.revokeObjectURL(url); }
 }

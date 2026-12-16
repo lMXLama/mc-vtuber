@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.2.0
+- **Sprache:** Beim ersten Start Deutsch oder Englisch wählen, später unter Einstellungen änderbar. Auch Installer und Tray-Menü sind zweisprachig.
+- **Einführung:** Eine kurze Tour beim ersten Start zeigt, wie alles funktioniert (jederzeit unter Einstellungen erneut ansehen).
+- **Minecraft-Avatare:** Neuer Ablauf mit eigenem Feld für den Minecraft-Namen. Behoben: Minecraft-Avatare ließen sich nicht anlegen. Skins werden jetzt direkt über die Mojang-API geladen.
+- **Website:** Download-Seite mit Anleitung auf Deutsch und Englisch.
+
 ## 1.1.0
 - **Avatar-Übersicht:** Mehrere Avatare mit jeweils eigenen Einstellungen, Vorschaubildern und einer Übergangsanimation ins Studio.
 - **VRM-Modelle:** Eigene .vrm-Dateien laden (VRoid Studio, VRoid Hub, Booth …), dazu zwei Beispielmodelle. Kopf, Körper, Arme, Hände, Finger, Augen, Mundformen und Gefühle werden übertragen.

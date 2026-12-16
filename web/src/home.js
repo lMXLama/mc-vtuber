@@ -2,9 +2,10 @@
 // app settings with updates. Opening an avatar flies into the studio.
 import * as THREE from 'three';
 import { icon } from './icons.js';
+import { t } from './i18n.js';
 import { Avatar } from './model.js';
 import { VrmAvatar } from './vrm.js';
-import { defaultSkin, prepareSkin, loadImage } from './skin.js';
+import { defaultSkin, prepareSkin, loadImage, skinFromUsername, skinFromFile } from './skin.js';
 import { mergeImported, DEFAULT_LIGHTS } from './settings.js';
 import { autoPatches } from './faces.js';
 
@@ -70,10 +71,10 @@ export class Home {
   thumbUrl(a) { return a.thumb ? `/api/avatars/${a.id}/thumb?v=${a.thumb}` : null; }
 
   cardHtml(a, i, hero = false) {
-    const t = this.thumbUrl(a);
+    const thumb = this.thumbUrl(a);
     const credit = a.source?.credit ? `<span class="card-credit">${esc(a.source.credit)}</span>` : '';
-    return `<article class="av-card${hero ? ' hero' : ''}${a.id === this.app.current?.id ? ' current' : ''}" data-id="${a.id}" style="--i:${i}">
-      <div class="av-thumb">${t ? `<img src="${t}" alt="" draggable="false">` : `<div class="av-ph">${icon(a.type === 'vrm' ? 'user' : 'cube', 42)}</div>`}
+    return `<article class="av-card${hero ? ' hero' : ''}${a.id === this.app.current?.id ? ' current' : ''}" data-id="${a.id}" data-cta="${t('Weitermachen')} →" style="--i:${i}">
+      <div class="av-thumb">${thumb ? `<img src="${thumb}" alt="" draggable="false">` : `<div class="av-ph">${icon(a.type === 'vrm' ? 'user' : 'cube', 42)}</div>`}
         <span class="av-type ${a.type}">${TYPE_LABEL[a.type] || a.type}</span>
         <span class="av-open">${hero ? 'Weitermachen' : 'Öffnen'} ${icon('chevron', 15)}</span>
       </div>
@@ -215,29 +216,68 @@ export class Home {
   async newAvatarDialog() {
     const m = $('modal');
     m.innerHTML = `<div class="modal-card wide new-av"><h3>Neuer Avatar</h3>
-      <label class="field"><span>Name</span><input id="new-name" type="text" placeholder="z. B. Stream-Avatar" maxlength="60" spellcheck="false"></label>
       <div class="choices">
-        <button data-c="minecraft">${icon('cube', 28)}<b>Minecraft-Skin</b><span>Skin-PNG oder Minecraft-Name, Voxel-Modell mit eigenen Gesichtern</span></button>
+        <button data-c="minecraft">${icon('cube', 28)}<b>Minecraft-Skin</b><span>Skin per Minecraft-Name oder PNG, Voxel-Modell mit eigenen Gesichtern</span></button>
         <button data-c="vrm">${icon('user', 28)}<b>VRM-Datei laden</b><span>Eigenes 3D-Modell, z. B. aus VRoid Studio, VRoid Hub oder Booth</span></button>
         <button data-c="gallery">${icon('globe', 28)}<b>Aus der Galerie</b><span>Über 1000 kostenlose CC0-Avatare zum Herunterladen</span></button>
       </div>
       <div class="modal-btns"><button class="btn ghost" data-c="x">Abbrechen</button></div></div>`;
     m.hidden = false;
-    const name = () => $('new-name').value.trim();
-    $('new-name').focus();
     const close = () => { m.hidden = true; m.innerHTML = ''; };
-    m.onclick = async (e) => {
+    m.onclick = (e) => {
       const c = e.target.closest('[data-c]')?.dataset.c;
       if (e.target === m || c === 'x') return close();
-      if (!c) return;
       if (c === 'gallery') { close(); return this.showTab('discover'); }
-      if (c === 'vrm') { this._pendingName = name(); close(); return $('file-vrm').click(); }
-      if (c === 'minecraft') {
-        close();
-        const a = await api('/api/avatars', { method: 'POST', body: JSON.stringify({ name: name() || 'Minecraft-Avatar', type: 'minecraft', settings: this.app.carryOverSettings('minecraft') }) });
+      if (c === 'vrm') { this._pendingName = ''; close(); return $('file-vrm').click(); }
+      if (c === 'minecraft') this.minecraftDialog();
+    };
+  }
+
+  /** Step 2 for a Minecraft avatar: Minecraft name (loads the skin) or a skin PNG. */
+  minecraftDialog() {
+    const m = $('modal');
+    m.innerHTML = `<div class="modal-card wide new-av"><h3>Minecraft-Avatar</h3>
+      <label class="field"><span>Minecraft-Name – dein Skin wird automatisch geladen</span><input id="mc-user" type="text" placeholder="z. B. _maxilama" maxlength="16" spellcheck="false"></label>
+      <div class="or"><span>oder</span></div>
+      <button class="row-btn" id="mc-file" type="button">${icon('upload', 16)}<span id="mc-file-label">Skin-PNG auswählen…</span></button>
+      <label class="field" style="margin-top:16px"><span>Name des Avatars (optional)</span><input id="mc-name" type="text" placeholder="z. B. Stream-Avatar" maxlength="60" spellcheck="false"></label>
+      <p class="mc-msg" id="mc-msg"></p>
+      <div class="modal-btns"><button class="btn ghost" data-c="back">Zurück</button><button class="btn primary" data-c="create">Avatar erstellen</button></div></div>`;
+    m.hidden = false;
+    const user = $('mc-user'), msg = $('mc-msg');
+    user.focus();
+    let file = null;
+    const picker = document.createElement('input');
+    picker.type = 'file'; picker.accept = 'image/png';
+    picker.onchange = () => { file = picker.files[0] || null; $('mc-file-label').textContent = file ? file.name : 'Skin-PNG auswählen…'; if (file) user.value = ''; };
+    $('mc-file').onclick = () => picker.click();
+    const create = async () => {
+      const mcName = user.value.trim();
+      const btn = m.querySelector('[data-c="create"]');
+      btn.disabled = true; msg.className = 'mc-msg'; msg.textContent = mcName ? 'Skin wird geladen…' : '';
+      try {
+        let skin = null;
+        if (mcName) skin = await skinFromUsername(mcName);
+        else if (file) skin = await skinFromFile(file);
+        const settings = this.app.carryOverSettings('minecraft');
+        if (mcName) settings.skin.username = mcName;
+        const name = $('mc-name').value.trim() || mcName || (file ? file.name.replace(/\.png$/i, '') : 'Minecraft-Avatar');
+        const a = await api('/api/avatars', { method: 'POST', body: JSON.stringify({ name, type: 'minecraft', settings, skin: skin?.dataURL || null }) });
+        m.hidden = true; m.innerHTML = '';
         await this.refresh();
         this.enter(a.id, document.querySelector(`.av-card[data-id="${a.id}"]`));
+      } catch (e) {
+        msg.className = 'mc-msg err';
+        msg.textContent = e.message;
+        btn.disabled = false;
       }
+    };
+    user.onkeydown = (e) => { if (e.key === 'Enter') create(); };
+    m.onclick = (e) => {
+      const c = e.target.closest('[data-c]')?.dataset.c;
+      if (c === 'back') return this.newAvatarDialog();
+      if (c === 'create') return create();
+      if (e.target === m) { m.hidden = true; m.innerHTML = ''; }
     };
   }
 
@@ -360,6 +400,7 @@ export class Home {
       inp.onchange = async () => {
         const v = inp.type === 'checkbox' ? inp.checked : inp.value;
         this.app.appSettings = await D?.settings.set({ [k]: v });
+        if (k === 'language') { location.reload(); return; }
         document.body.classList.toggle('no-anim', this.app.appSettings?.animations === false);
       };
     });
@@ -368,6 +409,7 @@ export class Home {
     $('upd-download').onclick = async () => this.renderUpdate(await D?.update.download());
     $('upd-install').onclick = () => D?.update.install();
     $('set-data').onclick = () => D?.openData();
+    $('set-tour').onclick = () => this.app.tour();
     D?.update.onState((st) => this.renderUpdate(st));
     D?.info().then((i) => { $('set-version').textContent = i.version; $('home-version').textContent = `Version ${i.version}`; });
     this.refreshUpdate();

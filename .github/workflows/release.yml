@@ -6,6 +6,7 @@ name: Release
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', 'README.md']
   workflow_dispatch:
 
 permissions:
@@ -48,4 +49,7 @@ jobs:
         run: |
           V=${{ steps.v.outputs.version }}
           node scripts/release-notes.js "$V" > notes.md
-          gh release create "v$V" dist/MC-VTuber-Setup-$V.exe --target "$GITHUB_SHA" --title "MC VTuber $V" --notes-file notes.md
+          # Same installer under a fixed name, so the website can always link to the newest one:
+          # https://github.com/lMXLama/mc-vtuber/releases/latest/download/MC-VTuber-Setup.exe
+          cp "dist/MC-VTuber-Setup-$V.exe" dist/MC-VTuber-Setup.exe
+          gh release create "v$V" "dist/MC-VTuber-Setup-$V.exe" dist/MC-VTuber-Setup.exe --target "$GITHUB_SHA" --title "MC VTuber $V" --notes-file notes.md

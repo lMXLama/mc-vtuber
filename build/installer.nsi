@@ -31,10 +31,10 @@ VIAddVersionKey /LANG=1031 "LegalCopyright" "Basiert auf minecraft-vtuber von ni
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "MC VTuber installieren"
-!define MUI_WELCOMEPAGE_TEXT "Dein Minecraft-Skin als VTuber-Modell mit Webcam-Tracking, als eigene Desktop-App.$\r$\n$\r$\nKein Node.js, kein npm, keine Konsole nötig.$\r$\n$\r$\nKlicke auf Weiter, um fortzufahren."
+!define MUI_WELCOMEPAGE_TITLE "$(WelcomeTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "MC VTuber jetzt starten"
+!define MUI_FINISHPAGE_RUN_TEXT "$(RunText)"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -43,11 +43,33 @@ VIAddVersionKey /LANG=1031 "LegalCopyright" "Basiert auf minecraft-vtuber von ni
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "English"
+
+LangString WelcomeTitle ${LANG_GERMAN} "MC VTuber installieren"
+LangString WelcomeTitle ${LANG_ENGLISH} "Install MC VTuber"
+LangString WelcomeText ${LANG_GERMAN} "Dein Minecraft-Skin oder ein 3D-Modell als VTuber, gesteuert über deine Webcam.$\r$\n$\r$\nKein Node.js, kein npm, keine Konsole nötig. Updates kommen später automatisch.$\r$\n$\r$\nKlicke auf Weiter, um fortzufahren."
+LangString WelcomeText ${LANG_ENGLISH} "Your Minecraft skin or a 3D model as a VTuber, driven by your webcam.$\r$\n$\r$\nNo Node.js, no npm, no console needed. Updates arrive automatically later.$\r$\n$\r$\nClick Next to continue."
+LangString RunText ${LANG_GERMAN} "MC VTuber jetzt starten"
+LangString RunText ${LANG_ENGLISH} "Start MC VTuber now"
+LangString AppRunning ${LANG_GERMAN} "MC VTuber läuft gerade. Die App wird jetzt beendet."
+LangString AppRunning ${LANG_ENGLISH} "MC VTuber is running. The app will be closed now."
+LangString DeleteData ${LANG_GERMAN} "Auch deine Einstellungen, deinen Skin, die Gesichter und die heruntergeladenen Tracking-Modelle löschen?"
+LangString DeleteData ${LANG_ENGLISH} "Also delete your settings, skins, avatars and the downloaded tracking models?"
+
+Function .onInit
+  ; Pick the installer language from Windows (German or English).
+  System::Call 'kernel32::GetUserDefaultUILanguage() i .r0'
+  IntOp $1 $0 & 0x3FF
+  StrCmp $1 7 0 +3
+    StrCpy $LANGUAGE ${LANG_GERMAN}
+    Goto +2
+  StrCpy $LANGUAGE ${LANG_ENGLISH}
+FunctionEnd
 
 !macro CloseApp
   FindWindow $0 "Chrome_WidgetWin_1" "MC VTuber"
   StrCmp $0 0 +3
-    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "MC VTuber läuft gerade. Die App wird jetzt beendet." /SD IDOK IDOK +2
+    MessageBox MB_OKCANCEL|MB_ICONINFORMATION "$(AppRunning)" /SD IDOK IDOK +2
     Abort
   nsExec::Exec 'taskkill /F /T /IM "${EXE}"'
   Sleep 600
@@ -97,7 +119,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "${REGKEY}"
   DeleteRegKey HKCU "Software\MC VTuber"
   IfSilent done
-  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Auch deine Einstellungen, deinen Skin, die Gesichter und die heruntergeladenen Tracking-Modelle löschen?" IDNO done
+  MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(DeleteData)" IDNO done
     RMDir /r "$APPDATA\MC VTuber"
   done:
 SectionEnd

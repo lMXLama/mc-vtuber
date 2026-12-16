@@ -81,10 +81,10 @@ class AvatarStore {
     if (fs.readdirSync(this.dir).some((id) => this.exists(id))) return false;
     let state = null;
     try { state = JSON.parse(fs.readFileSync(stateFile, 'utf8')); } catch {}
-    const mc = this.create({ id: 'minecraft', name: 'Mein Minecraft-Skin', type: 'minecraft', settings: state?.settings || null, skin: state?.skin || null, lastUsed: state ? Date.now() : 0 });
+    const mc = this.create({ id: 'minecraft', name: 'Minecraft', type: 'minecraft', settings: state?.settings || null, skin: state?.skin || null, lastUsed: state ? Date.now() : 0 });
     const samples = [
       { id: 'seed-san', file: 'Seed-san.vrm', name: 'Seed-san', source: { credit: 'Seed-san model by VirtualCast, Inc.', license: 'VRM Public License 1.0', url: 'https://github.com/vrm-c/vrm-specification/tree/master/samples/Seed-san' } },
-      { id: 'vrm-sample', file: 'VRM1_Constraint_Twist_Sample.vrm', name: 'VRM-Beispiel (pixiv)', source: { credit: '(c) 2022 pixiv Inc.', license: 'VRM Public License 1.0', url: 'https://github.com/vrm-c/vrm-specification/tree/master/samples/VRM1_Constraint_Twist_Sample' } },
+      { id: 'vrm-sample', file: 'VRM1_Constraint_Twist_Sample.vrm', name: 'VRM Sample (pixiv)', source: { credit: '(c) 2022 pixiv Inc.', license: 'VRM Public License 1.0', url: 'https://github.com/vrm-c/vrm-specification/tree/master/samples/VRM1_Constraint_Twist_Sample' } },
     ];
     for (const s of samples) {
       const src = bundledDir && path.join(bundledDir, s.file);

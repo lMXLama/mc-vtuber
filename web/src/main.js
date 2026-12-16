@@ -14,8 +14,11 @@ import { Background, loadBackgroundFile, saveBackgroundFile } from './background
 import { fetchState, fetchBackground, uploadBackground, deleteBackground, Link, packPose } from './sync.js';
 import { prepareSkin, loadImage } from './skin.js';
 import { Shell } from './shell.js';
+import { icon } from './icons.js';
 import { VrmAvatar, HandSolver } from './vrm.js';
 import { Home } from './home.js';
+import { initI18n } from './i18n.js';
+import { chooseLanguage, showTour } from './onboarding.js';
 
 const $ = (id) => document.getElementById(id);
 // /overlay = the OBS Browser Source: no UI, no webcam, just the model driven by the control page.
@@ -27,6 +30,7 @@ class App {
   async init() {
     this.overlay = OVERLAY;
     if (OVERLAY) document.body.classList.add('overlay-mode');
+    else await this.setupLanguage();
     this.shell = new Shell(this);
     if (DESKTOP_OVERLAY) this.shell.initDesktopOverlay();
     // The server holds the shared state (which avatar, its settings) so OBS sees the same setup.
@@ -97,12 +101,36 @@ class App {
     const last = list.find((a) => a.id === this.current?.id) || list.find((a) => a.lastUsed) || list[0];
     if (last) await this.openAvatar(last.id, { silent: true }).catch((e) => console.warn(e));
     if (appSet.startView === 'last' && last) this.showStudio(false); else this.showHome(false);
+    if (!this.appSettings.onboarded) this.tour();
 
     // Load the tracking model in the background so the page appears immediately.
     this.trackerReady = this.tracker.init().then(() => this.applyArms()).catch((e) => { console.error(e); this.status(`Gesichtstracking konnte nicht laden: ${e.message}. Beim ersten Start wird eine Internetverbindung gebraucht.`, 'err'); throw e; });
     // Turn the webcam/mic back on if they were on last time.
     if (this.settings.tracking.autoStart || new URLSearchParams(location.search).has('autostart')) this.startCamera();
     if (this.settings.audio.autoStart) this.startMic();
+  }
+
+  /** First start: choose the language (before any UI is built). */
+  async setupLanguage() {
+    const D = window.desktop;
+    if (D) {
+      $('w-min').onclick = () => D.minimize(); $('w-close').onclick = () => D.close();
+      for (const id of ['w-min', 'w-close']) { const el = $(id); el.innerHTML = icon(el.dataset.icon, 16); el.removeAttribute('data-icon'); }
+    }
+    let set = {};
+    try { set = D ? await D.settings.get() : JSON.parse(localStorage.getItem('mcvt.app') || '{}'); } catch {}
+    if (!set.language) {
+      set.language = await chooseLanguage();
+      if (D) await D.settings.set({ language: set.language }); else localStorage.setItem('mcvt.app', JSON.stringify(set));
+    }
+    initI18n(set.language);
+    this.appSettings = set;
+  }
+  async tour() {
+    await showTour();
+    this.appSettings.onboarded = true;
+    if (window.desktop) await window.desktop.settings.set({ onboarded: true });
+    else localStorage.setItem('mcvt.app', JSON.stringify(this.appSettings));
   }
 
   // ---------------------------------------------------------------- OBS link
@@ -639,8 +667,10 @@ class App {
       const ls = Math.max(0, Math.min(1, a.landmarkSmoothing ?? 0.5));
       this.tracker.smooth = { cutoff: 4 - ls * 3.4, beta: 12 - ls * 8 };
       if (!this.tracker.fileset) return;   // tracker still loading: called again when it's ready
+      // Hands load independently, so one failing model doesn't take the other down.
+      const hands = this.tracker.setHands(a.enabled && a.hands).catch((e) => { console.error(e); this.toast(`Hand-Tracking konnte nicht laden: ${e.message}`, true); });
       await this.tracker.setPose(a.enabled ? a.quality : null);
-      await this.tracker.setHands(a.enabled && a.hands);
+      await hands;
       if (!a.enabled) { this.armFilter.reset(); this.handSolver.reset(); }
       if (a.enabled && !this.tracker.running) this.status('Bereit. Oben auf „Webcam“ klicken, um das Tracking zu starten.', 'warn');
     } catch (e) {

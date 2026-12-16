@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MC VTuber – Minecraft-Skin & VRM VTuber für Windows</title>
+<meta name="description" content="Kostenlose Windows-App: Dein Minecraft-Skin oder ein VRM-Modell als VTuber, gesteuert über deine Webcam. Mit OBS-Overlay, Hand- und Fingertracking und automatischen Updates.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3.5' fill='%233ee08f'/><rect x='3' y='3' width='10' height='10' fill='%230c1410'/><rect x='5' y='8' width='2' height='2' fill='%233ee08f'/><rect x='9' y='8' width='2' height='2' fill='%233ee08f'/></svg>">
+<style>
+:root { --bg: #07080a; --bg1: #0d0f12; --bg2: #121418; --bg3: #191c21; --line: rgba(255,255,255,.07); --line2: rgba(255,255,255,.12); --text: #eceef2; --text2: #a3a9b5; --text3: #6c7380; --acc: #3ee08f; --acc2: #2bc479; --ink: #03150b; --soft: rgba(62,224,143,.12); --ease: cubic-bezier(.2,.7,.2,1); }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+html[data-lang="de"] [lang="en"], html[data-lang="en"] [lang="de"] { display: none !important; }
+a { color: inherit; }
+.wrap { width: min(1180px, 92vw); margin: 0 auto; }
+svg.ic { width: 20px; height: 20px; flex: none; }
+
+/* nav */
+nav { position: sticky; top: 0; z-index: 20; background: rgba(7,8,10,.72); backdrop-filter: blur(14px) saturate(1.4); border-bottom: 1px solid var(--line); }
+nav .wrap { display: flex; align-items: center; gap: 28px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; letter-spacing: .01em; }
+.brand svg { width: 28px; height: 28px; border-radius: 7px; box-shadow: 0 0 0 1px rgba(62,224,143,.3), 0 6px 20px rgba(62,224,143,.25); }
+.links { display: flex; gap: 22px; margin-left: 12px; }
+.links a { color: var(--text2); text-decoration: none; font-size: 14px; font-weight: 500; }
+.links a:hover { color: var(--text); }
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.lang { display: flex; padding: 3px; border-radius: 9px; background: var(--bg2); border: 1px solid var(--line2); }
+.lang button { border: 0; background: none; color: var(--text3); font: 600 12.5px/1 inherit; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.lang button.on { background: var(--soft); color: var(--acc); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 44px; padding: 0 20px; border-radius: 11px; border: 1px solid var(--line2); background: var(--bg3); color: var(--text); font: 600 15px/1 inherit; text-decoration: none; cursor: pointer; transition: transform .2s var(--ease), box-shadow .2s, background .2s; }
+.btn:hover { transform: translateY(-2px); background: #22262d; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--ink); box-shadow: 0 10px 30px rgba(62,224,143,.25); }
+.btn.primary:hover { background: #5beaa2; box-shadow: 0 16px 44px rgba(62,224,143,.35); }
+.btn.sm { height: 38px; padding: 0 14px; font-size: 14px; border-radius: 9px; }
+.btn.xl { height: 60px; padding: 0 30px; font-size: 17px; border-radius: 14px; }
+
+/* hero */
+.hero { position: relative; padding: 90px 0 40px; text-align: center; }
+.hero::before { content: ''; position: absolute; inset: -200px 0 auto; height: 900px; background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(62,224,143,.16), transparent 70%); pointer-events: none; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line2); color: var(--text2); font-size: 13.5px; }
+.pill b { padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--acc); font-size: 12px; }
+h1 { margin: 22px auto 18px; max-width: 900px; font-size: clamp(40px, 6.4vw, 76px); line-height: 1.03; letter-spacing: -.035em; font-weight: 800; }
+h1 em { font-style: normal; background: linear-gradient(90deg, #3ee08f, #9cf5c6 60%, #3ee08f); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { max-width: 680px; margin: 0 auto; color: var(--text2); font-size: 19px; }
+.cta { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 34px 0 14px; }
+.meta { color: var(--text3); font-size: 13.5px; }
+.meta span + span::before { content: '·'; margin: 0 10px; }
+.shots { position: relative; margin: 64px auto 0; max-width: 1080px; }
+.frame { border-radius: 16px; overflow: hidden; border: 1px solid var(--line2); background: var(--bg1); box-shadow: 0 50px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(62,224,143,.08), 0 30px 120px -30px rgba(62,224,143,.3); }
+.frame img { display: block; width: 100%; height: auto; }
+.shots .frame.back { position: absolute; width: 46%; right: -6%; bottom: -10%; transform: rotate(2deg); }
+@media (max-width: 800px) { .shots .frame.back { display: none; } .links { display: none; } }
+
+/* sections */
+section { padding: 110px 0 20px; }
+.kicker { color: var(--acc); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+h2 { margin: 12px 0 14px; font-size: clamp(30px, 4vw, 46px); line-height: 1.1; letter-spacing: -.025em; }
+.lead { color: var(--text2); max-width: 640px; font-size: 17px; margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+.card { padding: 26px; border-radius: 18px; background: linear-gradient(160deg, rgba(255,255,255,.025), transparent 50%), var(--bg2); border: 1px solid var(--line); transition: border-color .25s, transform .25s var(--ease); }
+.card:hover { border-color: rgba(62,224,143,.3); transform: translateY(-3px); }
+.card .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--soft); color: var(--acc); margin-bottom: 18px; }
+.card h3 { margin: 0 0 8px; font-size: 18px; }
+.card p { margin: 0; color: var(--text2); font-size: 15px; }
+
+.steps { display: flex; flex-direction: column; gap: 90px; margin-top: 60px; }
+.step { display: grid; grid-template-columns: 1fr 1.35fr; gap: 56px; align-items: center; }
+.step:nth-child(even) .text { order: 2; }
+@media (max-width: 900px) { .step { grid-template-columns: 1fr; gap: 26px; } .step:nth-child(even) .text { order: 0; } }
+.num { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--acc); color: var(--ink); font-weight: 800; margin-bottom: 18px; }
+.step h3 { margin: 0 0 12px; font-size: 27px; letter-spacing: -.015em; }
+.step p { margin: 0 0 12px; color: var(--text2); }
+.step ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
+.step li { position: relative; padding-left: 22px; color: var(--text2); font-size: 15px; }
+.step li::before { content: ''; position: absolute; left: 3px; top: 9px; width: 7px; height: 7px; border-radius: 2px; background: var(--acc); }
+kbd { font: 600 12.5px/1 ui-monospace, Consolas, monospace; padding: 3px 7px; border-radius: 6px; background: var(--bg3); border: 1px solid var(--line2); border-bottom-width: 2px; color: var(--text); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.chip { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--bg2); border: 1px solid var(--line2); color: var(--text); font-size: 14.5px; font-weight: 500; }
+.chip svg { color: var(--acc); width: 17px; height: 17px; }
+
+.obs { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; margin-top: 40px; padding: 40px; border-radius: 24px; background: radial-gradient(ellipse at 0% 0%, rgba(62,224,143,.12), transparent 60%), var(--bg2); border: 1px solid var(--line2); }
+@media (max-width: 900px) { .obs { grid-template-columns: 1fr; padding: 26px; } }
+.url { display: flex; align-items: center; gap: 10px; margin: 18px 0; padding: 10px 10px 10px 16px; border-radius: 12px; background: var(--bg); border: 1px solid rgba(62,224,143,.3); }
+.url code { flex: 1; color: var(--acc); font: 600 15px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+.obs ol { margin: 0; padding-left: 20px; color: var(--text2); display: flex; flex-direction: column; gap: 8px; }
+
+.faq { margin-top: 40px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; }
+details { border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); }
+details[open] { border-color: var(--line2); }
+summary { list-style: none; cursor: pointer; padding: 18px 22px; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; margin-left: auto; color: var(--acc); font-size: 22px; font-weight: 400; transition: transform .2s; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { margin: 0; padding: 0 22px 20px; color: var(--text2); }
+
+.final { margin: 120px 0 0; padding: 70px 30px; text-align: center; border-radius: 28px; background: radial-gradient(ellipse at 50% 120%, rgba(62,224,143,.25), transparent 60%), var(--bg2); border: 1px solid var(--line2); }
+.final h2 { margin-top: 0; }
+footer { padding: 60px 0 50px; color: var(--text3); font-size: 13.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 20px 40px; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 30px; }
+footer p { margin: 0 0 6px; max-width: 640px; }
+footer a { color: var(--text2); }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><rect width="16" height="16" rx="3.5" fill="#3ee08f"/><rect x="3" y="3" width="10" height="10" fill="#0c1410"/><rect x="3" y="3" width="10" height="3" fill="#1d2b23"/><rect x="5" y="8" width="2" height="2" fill="#3ee08f"/><rect x="9" y="8" width="2" height="2" fill="#3ee08f"/><rect x="6" y="11" width="4" height="1" fill="#3ee08f"/></svg>MC VTuber</a>
+    <div class="links">
+      <a href="#features"><span lang="de">Funktionen</span><span lang="en">Features</span></a>
+      <a href="#how"><span lang="de">So geht’s</span><span lang="en">How it works</span></a>
+      <a href="#obs">OBS</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <div class="nav-right">
+      <div class="lang"><button data-set="de">DE</button><button data-set="en">EN</button></div>
+      <a class="btn primary sm dl" href="https://github.com/lMXLama/mc-vtuber/releases/latest/download/MC-VTuber-Setup.exe">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="pill"><b class="ver">v1.2</b><span lang="de">Kostenlos für Windows 10 &amp; 11</span><span lang="en">Free for Windows 10 &amp; 11</span></span>
+    <h1><span lang="de">Dein Avatar.<br><em>Deine Bewegungen.</em> Live.</span><span lang="en">Your avatar.<br><em>Your moves.</em> Live.</span></h1>
+    <p class="sub"><span lang="de">Dein Minecraft-Skin oder ein 3D-Modell als VTuber, gesteuert über deine Webcam: Kopf, Augen, Mund, Arme, Hände und sogar einzelne Finger. Direkt in OBS, ohne Konsole, ohne Einrichtung.</span><span lang="en">Your Minecraft skin or a 3D model as a VTuber, driven by your webcam: head, eyes, mouth, arms, hands and even single fingers. Straight into OBS, no console, no setup.</span></p>
+    <div class="cta">
+      <a class="btn primary xl dl" href="https://github.com/lMXLama/mc-vtuber/releases/latest/download/MC-VTuber-Setup.exe">
+        <svg class="ic" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+        <span lang="de">Für Windows herunterladen</span><span lang="en">Download for Windows</span>
+      </a>
+      <a class="btn xl" href="https://github.com/lMXLama/mc-vtuber" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="meta"><span class="ver-long">Windows 10 / 11 · 64 Bit</span><span lang="de">Updates kommen automatisch</span><span lang="en">Updates arrive automatically</span></div>
+    <div class="shots reveal">
+      <div class="frame"><img lang="de" src="img/de_home.webp" alt="Avatar-Übersicht von MC VTuber" width="1440" height="900"><img lang="en" src="img/en_home.webp" alt="MC VTuber avatar overview" width="1440" height="900"></div>
+      <div class="frame back"><img lang="de" src="img/de_studio_vrm.webp" alt="" loading="lazy"><img lang="en" src="img/en_studio_vrm.webp" alt="" loading="lazy"></div>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="kicker reveal"><span lang="de">Funktionen</span><span lang="en">Features</span></div>
+    <h2 class="reveal"><span lang="de">Alles, was du zum VTuben brauchst</span><span lang="en">Everything you need to VTube</span></h2>
+    <p class="lead reveal"><span lang="de">Eine App, kein Bastelkram: installieren, Avatar wählen, Webcam an, fertig.</span><span lang="en">One app, no fiddling: install, pick an avatar, turn on your webcam, done.</span></p>
+    <div class="grid">
+      <div class="card reveal"><div class="icon" data-i="cube"></div><h3><span lang="de">Minecraft-Skins</span><span lang="en">Minecraft skins</span></h3><p><span lang="de">Minecraft-Namen eingeben oder PNG laden. Dein Skin wird zum 3D-Voxel-Modell mit eigenen, malbaren Gesichtern.</span><span lang="en">Enter your Minecraft name or load a PNG. Your skin becomes a 3D voxel model with faces you can paint yourself.</span></p></div>
+      <div class="card reveal"><div class="icon" data-i="user"></div><h3><span lang="de">VRM-Modelle</span><span lang="en">VRM models</span></h3><p><span lang="de">Eigene Modelle aus VRoid Studio, VRoid Hub oder Booth laden. Mit Haar- und Kleidungsphysik, Mundformen und Gefühlen.</span><span lang="en">Load your own models from VRoid Studio, VRoid Hub or Booth, with hair and clothing physics, mouth shapes and emotions.</span></p></div>
+      <div class="card reveal"><div class="icon" data-i="globe"></div><h3><span lang="de">1000+ Gratis-Avatare</span><span lang="en">1000+ free avatars</span></h3><p><span lang="de">Die eingebaute Galerie lädt CC0-Avatare von Open Source Avatars mit einem Klick, auch im Voxel-Look.</span><span lang="en">The built-in gallery downloads CC0 avatars from Open Source Avatars in one click, voxel versions included.</span></p></div>
+      <div class="card reveal"><div class="icon" data-i="hand"></div><h3><span lang="de">Genaues Tracking</span><span lang="en">Precise tracking</span></h3><p><span lang="de">Kopf, Blick, Blinzeln, Mund, Arme, Handdrehung und Finger. Ruhig, wenn du stillhältst, schnell, wenn du dich bewegst.</span><span lang="en">Head, gaze, blinks, mouth, arms, hand rotation and fingers. Steady when you hold still, quick when you move.</span></p></div>
+      <div class="card reveal"><div class="icon" data-i="broadcast"></div><h3><span lang="de">OBS &amp; Desktop-Overlay</span><span lang="en">OBS &amp; desktop overlay</span></h3><p><span lang="de">Als Browserquelle mit transparentem Hintergrund in OBS, oder als Fenster, das über deinem Spiel schwebt.</span><span lang="en">As a browser source with a transparent background in OBS, or as a window that floats above your game.</span></p></div>
+      <div class="card reveal"><div class="icon" data-i="refresh"></div><h3><span lang="de">Mehrere Avatare &amp; Updates</span><span lang="en">Many avatars &amp; updates</span></h3><p><span lang="de">Jeder Avatar mit eigenen Einstellungen. Neue Versionen installiert die App selbst.</span><span lang="en">Every avatar keeps its own settings. New versions install themselves.</span></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="kicker reveal"><span lang="de">So geht’s</span><span lang="en">How it works</span></div>
+    <h2 class="reveal"><span lang="de">In vier Schritten live</span><span lang="en">Live in four steps</span></h2>
+    <div class="steps">
+      <div class="step reveal">
+        <div class="text"><div class="num">1</div>
+          <h3><span lang="de">Installieren</span><span lang="en">Install</span></h3>
+          <p><span lang="de">Lade den Installer herunter und starte ihn. Keine Admin-Rechte, kein Node.js, keine Konsole.</span><span lang="en">Download the installer and run it. No admin rights, no Node.js, no console.</span></p>
+          <ul>
+            <li><span lang="de">Beim ersten Start wählst du Deutsch oder Englisch, eine kurze Einführung zeigt dir alles.</span><span lang="en">On first start you pick English or German, and a short tour shows you around.</span></li>
+            <li><span lang="de">Warnt Windows SmartScreen? „Weitere Informationen“ → „Trotzdem ausführen“.</span><span lang="en">Windows SmartScreen warning? “More info” → “Run anyway”.</span></li>
+          </ul>
+        </div>
+        <div class="frame"><img lang="de" src="img/de_tour.webp" alt="" loading="lazy"><img lang="en" src="img/en_tour.webp" alt="" loading="lazy"></div>
+      </div>
+      <div class="step reveal">
+        <div class="text"><div class="num">2</div>
+          <h3><span lang="de">Avatar wählen</span><span lang="en">Pick an avatar</span></h3>
+          <p><span lang="de">Klick auf „Neuer Avatar“:</span><span lang="en">Click “New avatar”:</span></p>
+          <ul>
+            <li><span lang="de"><b>Minecraft-Skin:</b> Minecraft-Namen eingeben, der Skin wird automatisch geladen.</span><span lang="en"><b>Minecraft skin:</b> enter your Minecraft name and the skin loads automatically.</span></li>
+            <li><span lang="de"><b>VRM-Datei:</b> dein eigenes 3D-Modell.</span><span lang="en"><b>VRM file:</b> your own 3D model.</span></li>
+            <li><span lang="de"><b>Galerie:</b> über 1000 kostenlose Avatare.</span><span lang="en"><b>Gallery:</b> over 1000 free avatars.</span></li>
+          </ul>
+        </div>
+        <div class="frame"><img lang="de" src="img/de_new.webp" alt="" loading="lazy"><img lang="en" src="img/en_new.webp" alt="" loading="lazy"></div>
+      </div>
+      <div class="step reveal">
+        <div class="text"><div class="num">3</div>
+          <h3><span lang="de">Webcam an &amp; kalibrieren</span><span lang="en">Webcam on &amp; calibrate</span></h3>
+          <ul>
+            <li><span lang="de">Oben auf „Webcam“ klicken, dann geradeaus schauen und „Kalibrieren“ drücken (<kbd>C</kbd>).</span><span lang="en">Click “Webcam” at the top, look straight ahead and press “Calibrate” (<kbd>C</kbd>).</span></li>
+            <li><span lang="de">„Mikro“ einschalten, damit der Mund beim Reden aufgeht.</span><span lang="en">Turn on “Mic” so the mouth opens when you talk.</span></li>
+            <li><span lang="de">Alle Einstellungen findest du links, <kbd>Strg</kbd> + <kbd>K</kbd> durchsucht sie.</span><span lang="en">All settings are on the left, <kbd>Ctrl</kbd> + <kbd>K</kbd> searches them.</span></li>
+          </ul>
+        </div>
+        <div class="frame"><img lang="de" src="img/de_studio_mc.webp" alt="" loading="lazy"><img lang="en" src="img/en_studio_mc.webp" alt="" loading="lazy"></div>
+      </div>
+      <div class="step reveal">
+        <div class="text"><div class="num">4</div>
+          <h3><span lang="de">In OBS zeigen</span><span lang="en">Show it in OBS</span></h3>
+          <p><span lang="de">Overlay-URL kopieren und in OBS als Browserquelle einfügen, oder das Desktop-Overlay öffnen.</span><span lang="en">Copy the overlay URL and add it in OBS as a browser source, or open the desktop overlay.</span></p>
+          <ul>
+            <li><span lang="de"><kbd>H</kbd> blendet die Oberfläche aus.</span><span lang="en"><kbd>H</kbd> hides the interface.</span></li>
+            <li><span lang="de">Tracking läuft weiter, auch wenn die App minimiert ist.</span><span lang="en">Tracking keeps running even when the app is minimized.</span></li>
+          </ul>
+        </div>
+        <div class="frame"><img lang="de" src="img/de_obs.webp" alt="" loading="lazy"><img lang="en" src="img/en_obs.webp" alt="" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="chips reveal">
+      <span class="chip" data-i="scan"><span lang="de">Kopf &amp; Neigung</span><span lang="en">Head &amp; lean</span></span>
+      <span class="chip" data-i="face"><span lang="de">Blinzeln &amp; Zwinkern</span><span lang="en">Blinks &amp; winks</span></span>
+      <span class="chip" data-i="target"><span lang="de">Blickrichtung</span><span lang="en">Eye gaze</span></span>
+      <span class="chip" data-i="mic"><span lang="de">Mund per Mikro &amp; Gesicht</span><span lang="en">Mouth from mic &amp; face</span></span>
+      <span class="chip" data-i="sparkle"><span lang="de">Lächeln, Staunen, Gefühle</span><span lang="en">Smiles, surprise, emotions</span></span>
+      <span class="chip" data-i="hand"><span lang="de">Arme, Hände &amp; Finger</span><span lang="en">Arms, hands &amp; fingers</span></span>
+    </div>
+  </div>
+</section>
+
+<section id="obs">
+  <div class="wrap">
+    <div class="kicker reveal">OBS</div>
+    <h2 class="reveal"><span lang="de">In 30 Sekunden im Stream</span><span lang="en">On stream in 30 seconds</span></h2>
+    <div class="obs reveal">
+      <div>
+        <ol>
+          <li><span lang="de">MC VTuber starten (muss beim Streamen laufen).</span><span lang="en">Start MC VTuber (it needs to run while you stream).</span></li>
+          <li><span lang="de">In OBS: Quellen → + → <b>Browser</b>.</span><span lang="en">In OBS: Sources → + → <b>Browser</b>.</span></li>
+          <li><span lang="de">Diese URL einfügen, Breite und Höhe auf deine Leinwand setzen (z. B. 1920 × 1080).</span><span lang="en">Paste this URL and set width and height to your canvas (e.g. 1920 × 1080).</span></li>
+          <li><span lang="de">„Quelle herunterfahren, wenn nicht sichtbar“ aus lassen. Fertig!</span><span lang="en">Leave “Shutdown source when not visible” off. Done!</span></li>
+        </ol>
+        <div class="url"><code>http://localhost:8417/overlay</code><button class="btn sm" id="copy"><span lang="de">Kopieren</span><span lang="en">Copy</span></button></div>
+        <p class="lead" style="font-size:15px"><span lang="de">Der Hintergrund ist in OBS automatisch durchsichtig. Kamerawinkel, Licht und Avatar stellst du in der App ein, OBS übernimmt alles live.</span><span lang="en">The background is transparent in OBS automatically. Camera angle, lighting and avatar are set in the app, and OBS follows live.</span></p>
+      </div>
+      <div class="frame"><img lang="de" src="img/de_studio_vrm.webp" alt="" loading="lazy"><img lang="en" src="img/en_studio_vrm.webp" alt="" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="kicker reveal">FAQ</div>
+    <h2 class="reveal"><span lang="de">Häufige Fragen</span><span lang="en">Frequently asked questions</span></h2>
+    <div class="faq">
+      <details class="reveal"><summary><span lang="de">Ist MC VTuber kostenlos?</span><span lang="en">Is MC VTuber free?</span></summary><p><span lang="de">Ja. Keine Werbung, kein Abo, kein Konto.</span><span lang="en">Yes. No ads, no subscription, no account.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Welche Webcam brauche ich?</span><span lang="en">Which webcam do I need?</span></summary><p><span lang="de">Jede normale Webcam reicht. Für Arme und Hände solltest du so weit weg sitzen, dass Oberkörper und Hände im Bild sind. Gutes Licht von vorne hilft am meisten.</span><span lang="en">Any normal webcam works. For arms and hands, sit far enough back that your upper body and hands are in the picture. Good light from the front helps most.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Die Webcam wird nicht erkannt.</span><span lang="en">My webcam isn’t detected.</span></summary><p><span lang="de">In Windows unter Einstellungen → Datenschutz → Kamera den Zugriff für Desktop-Apps erlauben. Und prüfen, ob gerade eine andere App (Discord, Teams, OBS) die Webcam benutzt.</span><span lang="en">In Windows, go to Settings → Privacy → Camera and allow desktop apps. Also check that no other app (Discord, Teams, OBS) is using the webcam.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Mein Minecraft-Skin lädt nicht.</span><span lang="en">My Minecraft skin won’t load.</span></summary><p><span lang="de">Der Name muss ein Java-Edition-Account sein. Ohne Internet geht das nicht. Du kannst den Skin auch als PNG von namemc.com o. Ä. laden und ins Fenster ziehen.</span><span lang="en">The name must be a Java Edition account, and you need to be online. You can also download your skin as a PNG and drop it into the window.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Woher bekomme ich ein VRM-Modell?</span><span lang="en">Where do I get a VRM model?</span></summary><p><span lang="de">Mit VRoid Studio (kostenlos) baust du dein eigenes. Auf VRoid Hub und Booth gibt es viele Modelle, achte auf die Nutzungsbedingungen. Oder nimm einen der über 1000 CC0-Avatare aus „Entdecken“.</span><span lang="en">Build your own with VRoid Studio (free). VRoid Hub and Booth have many models, check their terms of use. Or pick one of the 1000+ CC0 avatars in “Discover”.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Braucht die App viel Leistung?</span><span lang="en">Does it need a powerful PC?</span></summary><p><span lang="de">Nein. Das Tracking läuft auf der Grafikkarte. Für schwache PCs gibt es unter „Leistung“ ein Schnell-Preset.</span><span lang="en">No. Tracking runs on the graphics card. For slower PCs there’s a fast preset under “Performance”.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Werden meine Webcam-Bilder irgendwo hochgeladen?</span><span lang="en">Is my webcam video uploaded anywhere?</span></summary><p><span lang="de">Nein. Alles läuft lokal auf deinem PC. Ins Internet geht die App nur für Updates, die Galerie, Minecraft-Skins und beim ersten Start für die Tracking-Modelle.</span><span lang="en">No. Everything runs locally on your PC. The app only goes online for updates, the gallery, Minecraft skins and, on first start, the tracking models.</span></p></details>
+      <details class="reveal"><summary><span lang="de">Wie bekomme ich Updates?</span><span lang="en">How do I get updates?</span></summary><p><span lang="de">Automatisch. Die App lädt neue Versionen im Hintergrund und installiert sie beim Beenden oder per „Jetzt neu starten“.</span><span lang="en">Automatically. The app downloads new versions in the background and installs them when you close it or click “Restart now”.</span></p></details>
+    </div>
+
+    <div class="final reveal">
+      <h2><span lang="de">Bereit für deinen ersten Stream?</span><span lang="en">Ready for your first stream?</span></h2>
+      <p class="lead" style="margin:0 auto 30px"><span lang="de">Kostenlos herunterladen und in ein paar Minuten live sein.</span><span lang="en">Download for free and be live in a few minutes.</span></p>
+      <a class="btn primary xl dl" href="https://github.com/lMXLama/mc-vtuber/releases/latest/download/MC-VTuber-Setup.exe"><span lang="de">Für Windows herunterladen</span><span lang="en">Download for Windows</span></a>
+      <div class="meta" style="margin-top:14px"><span class="ver-long">Windows 10 / 11 · 64 Bit</span></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p><b style="color:var(--text)">MC VTuber</b> <span lang="de">von L_MX_. Basiert auf</span><span lang="en">by L_MX_. Based on</span> <a href="https://github.com/niam-n/minecraft-vtuber" target="_blank" rel="noopener">minecraft-vtuber</a> <span lang="de">von niam-n.</span><span lang="en">by niam-n.</span></p>
+      <p><span lang="de">Tracking: Google MediaPipe · 3D: three.js · VRM: three-vrm (pixiv) · Galerie: Open Source Avatars (CC0).</span><span lang="en">Tracking: Google MediaPipe · 3D: three.js · VRM: three-vrm (pixiv) · Gallery: Open Source Avatars (CC0).</span></p>
+      <p><span lang="de">Beispielmodelle: Seed-san model by VirtualCast, Inc. · VRM1_Constraint_Twist_Sample (c) 2022 pixiv Inc. · VRM Public License 1.0. Minecraft ist eine Marke von Mojang; MC VTuber ist kein offizielles Minecraft-Produkt.</span><span lang="en">Sample models: Seed-san model by VirtualCast, Inc. · VRM1_Constraint_Twist_Sample (c) 2022 pixiv Inc. · VRM Public License 1.0. Minecraft is a trademark of Mojang; MC VTuber is not an official Minecraft product.</span></p>
+    </div>
+    <div><a href="https://github.com/lMXLama/mc-vtuber" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/lMXLama/mc-vtuber/releases" target="_blank" rel="noopener">Releases</a></div>
+  </div>
+</footer>
+
+<script>
+const ICONS = {"cube":"<path d=\"M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z\"/><path d=\"M4 7.3 12 12l8-4.7M12 12v9.2\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20.5a7.5 7.5 0 0 1 15 0\"/>","scan":"<path d=\"M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2\"/><circle cx=\"12\" cy=\"11\" r=\"3\"/><path d=\"M7.5 17.5c1-1.6 2.6-2.5 4.5-2.5s3.5.9 4.5 2.5\"/>","hand":"<path d=\"M7 11V5.5a1.5 1.5 0 0 1 3 0V10M10 9.5v-6a1.5 1.5 0 0 1 3 0v6M13 9.5V5a1.5 1.5 0 0 1 3 0v5.5M16 8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-.5a6.5 6.5 0 0 1-5.3-2.8L3.6 14.6a1.6 1.6 0 0 1 2.4-2l1 1\"/>","broadcast":"<circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M8.2 15.8a5.4 5.4 0 0 1 0-7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.4 18.6a9.3 9.3 0 0 1 0-13.2M18.6 5.4a9.3 9.3 0 0 1 0 13.2\"/>","layers":"<path d=\"M12 3 2.5 8 12 13l9.5-5z\"/><path d=\"m2.5 12.5 9.5 5 9.5-5\"/><path d=\"m2.5 16.5 9.5 5 9.5-5\" opacity=\".45\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z\"/>","refresh":"<path d=\"M20 11a8 8 0 0 0-14.3-4.9L4 8\"/><path d=\"M4 4v4h4\"/><path d=\"M4 13a8 8 0 0 0 14.3 4.9L20 16\"/><path d=\"M20 20v-4h-4\"/>","webcam":"<circle cx=\"12\" cy=\"10\" r=\"7\"/><circle cx=\"12\" cy=\"10\" r=\"2.8\"/><path d=\"M8 21h8M12 17v4\"/>","target":"<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4\"/>","mic":"<rect x=\"9\" y=\"3\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21\"/>","copy":"<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2\"/>","download":"<path d=\"M12 4v11M7.5 10.5 12 15l4.5-4.5\"/><path d=\"M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3\"/>","sparkle":"<path d=\"M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z\"/><path d=\"M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z\"/>","face":"<rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"2\"/><path d=\"M8 9v1.5M16 9v1.5M8.5 15.5h7\"/>","gauge":"<path d=\"M4.2 17.5A9 9 0 1 1 19.8 17.5\"/><path d=\"m12 13 4-5\"/><circle cx=\"12\" cy=\"13\" r=\"1.2\"/>","link":"<path d=\"M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1\"/><path d=\"M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1\"/>","chevron":"<path d=\"m6.5 9.5 5.5 5.5 5.5-5.5\"/>","home":"<path d=\"M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z\"/>"};
+const svg = (k) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
+document.querySelectorAll('[data-i]').forEach((el) => el.insertAdjacentHTML('afterbegin', svg(el.dataset.i)));
+
+// Language: saved choice, else the browser's language.
+const setLang = (l) => {
+  document.documentElement.dataset.lang = l;
+  document.documentElement.lang = l;
+  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.set === l));
+  document.title = l === 'en' ? 'MC VTuber – Minecraft skin & VRM VTuber app for Windows' : 'MC VTuber – Minecraft-Skin & VRM VTuber für Windows';
+  try { localStorage.setItem('mcvt.lang', l); } catch {}
+};
+let saved = null;
+try { saved = localStorage.getItem('mcvt.lang'); } catch {}
+setLang(saved || (/^de\b/i.test(navigator.language) ? 'de' : 'en'));
+document.querySelectorAll('.lang button').forEach((b) => (b.onclick = () => setLang(b.dataset.set)));
+
+document.getElementById('copy').onclick = async (e) => {
+  try { await navigator.clipboard.writeText('http://localhost:8417/overlay'); } catch {}
+  const b = e.currentTarget; b.style.color = 'var(--acc)'; setTimeout(() => (b.style.color = ''), 1200);
+};
+
+// Newest version + direct link to its installer.
+fetch('https://api.github.com/repos/lMXLama/mc-vtuber/releases/latest').then((r) => r.ok ? r.json() : null).then((rel) => {
+  if (!rel) return;
+  const asset = (rel.assets || []).find((a) => /setup.*\.exe$/i.test(a.name));
+  const v = String(rel.tag_name || '').replace(/^v/, '');
+  if (v) document.querySelectorAll('.ver').forEach((el) => (el.textContent = `v${v}`));
+  if (asset) {
+    document.querySelectorAll('a.dl').forEach((a) => (a.href = asset.browser_download_url));
+    document.querySelectorAll('.ver-long').forEach((el) => (el.textContent = `Version ${v} · ${Math.round(asset.size / 1e6)} MB · Windows 10 / 11`));
+  }
+}).catch(() => {});
+
+// Fade sections in while scrolling.
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+</script>
+</body>
+</html>
