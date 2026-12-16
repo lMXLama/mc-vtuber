@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MC VTuber</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3.5' fill='%233ee08f'/><rect x='3' y='3' width='10' height='10' fill='%230c1410'/><rect x='5' y='8' width='2' height='2' fill='%233ee08f'/><rect x='9' y='8' width='2' height='2' fill='%233ee08f'/></svg>">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/three.module.js",
+      "three/addons/": "/vendor/three/addons/",
+      "@mediapipe/tasks-vision": "/vendor/mediapipe/vision_bundle.mjs",
+      "@pixiv/three-vrm": "/vendor/three-vrm/three-vrm.module.js"
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header id="titlebar">
+    <div class="tb-brand" id="tb-brand"><span id="tb-logo"></span><b>MC VTuber</b></div>
+    <button class="tb-btn studio-only" id="q-home" data-icon="home" title="Zur Avatar-Übersicht"><span>Avatare</span></button>
+    <span id="tb-avatar" class="studio-only"></span>
+    <div id="status" class="status-pill warn"><span class="dot"></span><span id="status-text">Lädt…</span></div>
+    <div class="tb-actions studio-only">
+      <button class="tb-btn" id="q-cam" data-icon="webcam" title="Webcam an/aus"><span>Webcam</span></button>
+      <button class="tb-btn" id="q-mic" data-icon="mic" title="Mikrofon an/aus"><span>Mikro</span></button>
+      <button class="tb-btn" id="q-cal" data-icon="target" title="Kalibrieren: geradeaus schauen (C)"><span>Kalibrieren</span></button>
+      <i class="tb-sep"></i>
+      <button class="tb-btn" id="q-overlay" data-icon="layers" title="Desktop-Overlay"><span>Overlay</span></button>
+      <button class="tb-btn chip" id="q-obs" data-icon="broadcast"><span>OBS</span></button>
+    </div>
+    <div class="tb-win">
+      <button id="w-min" data-icon="min" data-size="16" title="Minimieren"></button>
+      <button id="w-max" title="Maximieren"></button>
+      <button id="w-close" class="close" data-icon="close" data-size="16" title="Schließen"></button>
+    </div>
+  </header>
+
+  <div id="layout">
+    <nav id="rail"></nav>
+    <aside id="panel">
+      <div class="panel-top">
+        <label class="search" data-icon="search" data-size="16"><input id="search" type="search" placeholder="Einstellung suchen…" spellcheck="false"><kbd>Strg K</kbd></label>
+        <button id="panel-collapse" class="icon-btn" data-icon="chevron" data-size="16" title="Seitenleiste einklappen"></button>
+      </div>
+      <div id="panel-body"><p id="search-empty" hidden>Nichts gefunden.</p></div>
+    </aside>
+
+    <main id="viewport">
+      <div id="bg"></div>
+      <canvas id="stage"></canvas>
+      <div id="mic" class="hud">
+        <div class="row"><span>Mund</span><span id="mic-state">zu</span></div>
+        <div class="meter" data-m="mic" title="Mikrofonpegel"><span class="m-label">Mikro</span><div class="bar"><div class="fill"></div><div class="tick quiet"></div><div class="tick loud"></div></div></div>
+        <div class="meter" data-m="face" title="Mundöffnung aus dem Gesichtstracking"><span class="m-label">Gesicht</span><div class="bar"><div class="fill"></div><div class="tick quiet"></div><div class="tick loud"></div></div></div>
+      </div>
+      <div id="preview" class="hud"><video id="video" playsinline muted></video><canvas id="overlay"></canvas><span class="tag" id="preview-tag">Webcam</span></div>
+      <div id="fps" class="hud"></div>
+      <div id="dock" class="hud">
+        <button data-view="head" data-icon="head" title="Kopf-Nahaufnahme"><span>Kopf</span></button>
+        <button data-view="upper" data-icon="body" title="Oberkörper"><span>Oberkörper</span></button>
+        <button data-view="full" data-icon="full" title="Ganzkörper"><span>Ganz</span></button>
+        <i class="tb-sep"></i>
+        <button id="q-hide" data-icon="eyeoff" title="Oberfläche ausblenden (H)"><span>UI aus</span></button>
+      </div>
+      <div id="toast" class="hud"></div>
+      <div id="drop" class="hud"><div>Skin-PNG, Hintergrundbild/-video oder Einstellungsdatei hier ablegen</div></div>
+    </main>
+  </div>
+
+  <section id="home">
+    <nav class="home-nav">
+      <button data-tab="avatars" class="on" data-icon="user"><span>Avatare</span></button>
+      <button data-tab="discover" data-icon="globe"><span>Entdecken</span></button>
+      <button data-tab="settings" data-icon="gear"><span>Einstellungen</span></button>
+      <span class="home-ver" id="home-version"></span>
+    </nav>
+    <div class="home-main">
+      <div class="home-tab on" id="tab-avatars">
+        <header class="home-head">
+          <div><h1>Deine Avatare</h1><p id="home-count"></p></div>
+          <button class="btn primary big" id="home-new" data-icon="plus">Neuer Avatar</button>
+        </header>
+        <div id="home-hero"></div>
+        <div class="home-sub">Alle Avatare</div>
+        <div id="home-grid"></div>
+      </div>
+      <div class="home-tab" id="tab-discover">
+        <header class="home-head">
+          <div><h1>Entdecken</h1><p>Kostenlose VRM-Avatare von <b>Open Source Avatars</b>. Alle CC0: frei nutzbar, auch beim Streamen.</p></div>
+          <label class="search wide" data-icon="search" data-size="16"><input id="cat-search" type="search" placeholder="Avatar suchen…" spellcheck="false"></label>
+        </header>
+        <div class="cat-bar"><div id="cat-chips"></div><label id="cat-voxel-wrap" class="cat-voxel" hidden><input type="checkbox" class="switch" id="cat-voxel"> Voxel-Version vorwählen</label></div>
+        <p id="cat-desc" class="cat-desc"></p>
+        <div id="cat-grid"></div>
+      </div>
+      <div class="home-tab" id="tab-settings">
+        <header class="home-head"><div><h1>Einstellungen</h1><p>Gilt für die ganze App. Die Einstellungen der Avatare findest du im Studio.</p></div></header>
+        <div class="set-grid">
+          <section class="set-card upd">
+            <h2 data-icon="refresh" data-size="18">Updates</h2>
+            <div class="upd-top"><div><div class="upd-ver">Version <b id="set-version">–</b></div><div id="upd-status" class="upd-status"></div></div>
+              <div class="upd-btns"><button class="btn" id="upd-check">Nach Updates suchen</button><button class="btn primary" id="upd-download" hidden>Herunterladen</button><button class="btn primary" id="upd-install" hidden>Neu starten & installieren</button></div></div>
+            <div class="bar" id="upd-bar" hidden><i></i></div>
+            <div id="upd-notes" class="upd-notes" hidden></div>
+            <label class="row row-toggle"><span class="r-name">Automatisch nach Updates suchen</span><input type="checkbox" class="switch" data-set="autoCheck"></label>
+            <label class="row row-toggle"><span class="r-name">Updates automatisch herunterladen</span><input type="checkbox" class="switch" data-set="autoDownload"></label>
+            <label class="row row-toggle"><span class="r-name">Beim Beenden automatisch installieren</span><input type="checkbox" class="switch" data-set="installOnQuit"></label>
+          </section>
+          <section class="set-card">
+            <h2>Allgemein</h2>
+            <div class="row row-select"><span class="r-name">Beim Start öffnen</span><div class="select"><select data-set="startView"><option value="home">Avatar-Übersicht</option><option value="last">Zuletzt benutzten Avatar</option></select></div></div>
+            <label class="row row-toggle"><span class="r-name">Animationen</span><input type="checkbox" class="switch" data-set="animations"></label>
+            <div class="set-desktop">
+              <label class="row row-toggle"><span class="r-name">Mit Windows starten</span><input type="checkbox" class="switch" data-set="openAtLogin"></label>
+              <button class="row-btn" id="set-data">Datenordner öffnen</button>
+            </div>
+          </section>
+          <section class="set-card about-card">
+            <h2>Über</h2>
+            <p><b>MC VTuber</b> von L_MX_. Basiert auf <a href="https://github.com/niam-n/minecraft-vtuber" target="_blank">minecraft-vtuber</a> von niam-n.</p>
+            <p>Tracking: Google MediaPipe · 3D: three.js · VRM: three-vrm (pixiv) · Galerie: Open Source Avatars (ToxSam, CC0).</p>
+            <p>Beispielmodelle: Seed-san model by VirtualCast, Inc. · VRM1_Constraint_Twist_Sample (c) 2022 pixiv Inc. · beide unter VRM Public License 1.0.</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="update-toast" hidden></div>
+  <div id="ov-chrome" hidden>
+    <span class="ov-grip">MC VTuber Overlay</span>
+    <button id="ov-lock" data-icon="lock" title="Fixieren: Klicks gehen durch (lösen mit Strg+Umschalt+L)"></button>
+    <button id="ov-close" data-icon="close" title="Overlay schließen"></button>
+  </div>
+  <div id="modal" hidden></div>
+
+  <input id="file-skin" type="file" accept="image/png" hidden>
+  <input id="file-bg" type="file" accept="image/*,video/*" hidden>
+  <input id="file-settings" type="file" accept="application/json,.json" hidden>
+  <input id="file-vrm" type="file" accept=".vrm,.glb" hidden>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

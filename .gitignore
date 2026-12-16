@@ -1,0 +1,5 @@
+node_modules/
+dist/
+web/vendor/
+models/*.task
+*.log
