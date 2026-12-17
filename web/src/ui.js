@@ -50,13 +50,14 @@ export function buildGui(app, { rail, body, onSelect }) {
   // ---- Microphone
   const fMic = gui.addFolder('Mund', 'mic', 'Mundbewegung über Mikrofon, Gesichtstracking oder beides.');
   app.micButton = fMic.add({ toggle: () => app.toggleMic() }, 'toggle').name('Mikrofon starten').icon('mic').primary();
-  app.micDeviceCtrl = fMic.add(s.audio, 'deviceId', { 'Standard-Mikrofon': '' }).name('Mikrofon').onChange(() => { save(); if (app.mic.running) app.startMic(); });
+  app.micDeviceCtrl = fMic.add(s.audio, 'deviceId', { 'Standard-Mikrofon': '' }).name('Mikrofon').onChange(() => { save(); app.startMic(); });
+  fMic.addNote('Mikrofon wählen und „Mikrofon starten“ drücken. Der Pegel unten rechts zeigt, ob es dich hört.');
   fMic.add(s.audio, 'source', {
     'Mikro oder Gesicht (eins reicht)': 'either',
     'Mikro und Gesicht müssen passen': 'both',
     'Nur Mikrofon': 'mic',
     'Nur Gesichtstracking': 'face',
-  }).name('Mund-Quelle').onChange(save);
+  }).name('Mund-Quelle').onChange((v) => { save(); if (v !== 'face' && !app.mic.running) app.startMic(); });
   fMic.add(s.audio, 'noiseSuppression').name('Rauschunterdrückung').onChange(() => { save(); if (app.mic.running) app.startMic(); });
   fMic.addHeading('Mikrofon-Schwellen');
   fMic.add(s.audio, 'gain', -20, 30, 0.5).name('Mikro-Verstärkung (dB)').onChange(save);

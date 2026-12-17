@@ -108,6 +108,8 @@ class App {
     // Turn the webcam/mic back on if they were on last time.
     if (this.settings.tracking.autoStart || new URLSearchParams(location.search).has('autostart')) this.startCamera();
     if (this.settings.audio.autoStart) this.startMic();
+    this.refreshDevices();
+    navigator.mediaDevices?.addEventListener('devicechange', () => this.refreshDevices());
   }
 
   /** First start: choose the language (before any UI is built). */
@@ -417,6 +419,7 @@ class App {
     $('panel-body').querySelectorAll('.page').forEach((p) => p.remove());
     this.overlayBtn = this.lockBtn = null;
     this.gui = buildGui(this, { rail: $('rail'), body: $('panel-body'), onSelect: (p, again) => this.shell.onSelect(p, again) });
+    this.applyDeviceLists();
     this.shell?.update();
   }
 
@@ -551,10 +554,7 @@ class App {
       this.settings.tracking.autoStart = true; this.save();
       this.shell.update();
       this.applyScene();
-      const cams = await FaceTracker.cameras();
-      const opts = { 'Standard-Kamera': '' };
-      cams.forEach((c, i) => { opts[c.label || `Kamera ${i + 1}`] = c.deviceId; });
-      this.deviceCtrl.options(opts);
+      this.refreshDevices();
       return true;
     } catch (e) {
       console.error(e);
@@ -595,16 +595,37 @@ class App {
       a.autoStart = true; this.save();
       this.shell.update();
       this.applyScene();
-      const mics = await Mic.devices();
-      const opts = { 'Standard-Mikrofon': '' };
-      mics.forEach((m, i) => { opts[m.label || `Mikrofon ${i + 1}`] = m.deviceId; });
-      this.micDeviceCtrl.options(opts);
+      this.refreshDevices();
       if (this.mic.suspended) this.toast('Einmal irgendwo ins Fenster klicken, um das Mikro einzuschalten');
     } catch (e) {
       console.error(e);
       this.toast(e.name === 'NotAllowedError' ? 'Kein Zugriff aufs Mikrofon. In Windows unter Datenschutz → Mikrofon erlauben.' : `Mikrofon-Fehler: ${e.message}`, true);
     }
   }
+  /**
+   * Webcams and microphones for the two drop-downs. Kept in a list, because the settings
+   * panel is rebuilt whenever you open an avatar; refreshed when devices are plugged in.
+   */
+  async refreshDevices() {
+    try {
+      const all = await navigator.mediaDevices.enumerateDevices();
+      const cams = { 'Standard-Kamera': '' }, mics = { 'Standard-Mikrofon': '' };
+      let c = 0, m = 0;
+      for (const d of all) {
+        if (!d.deviceId || d.deviceId === 'default' || d.deviceId === 'communications') continue;
+        if (d.kind === 'videoinput') cams[d.label || `Kamera ${++c}`] = d.deviceId;
+        if (d.kind === 'audioinput') mics[d.label || `Mikrofon ${++m}`] = d.deviceId;
+      }
+      this.deviceLists = { cams, mics };
+    } catch (e) { console.warn('devices', e); }
+    this.applyDeviceLists();
+  }
+  applyDeviceLists() {
+    if (!this.deviceLists) return;
+    this.deviceCtrl?.options(this.deviceLists.cams);
+    this.micDeviceCtrl?.options(this.deviceLists.mics);
+  }
+
   stopMic() {
     this.mic.stop();
     this.settings.audio.autoStart = false; this.save();

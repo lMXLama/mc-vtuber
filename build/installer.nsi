@@ -71,8 +71,10 @@ FunctionEnd
   StrCmp $0 0 +3
     MessageBox MB_OKCANCEL|MB_ICONINFORMATION "$(AppRunning)" /SD IDOK IDOK +2
     Abort
-  nsExec::Exec 'taskkill /F /T /IM "${EXE}"'
-  Sleep 600
+  ; No /T here: the app starts this installer for updates, and /T would kill the
+  ; installer too (it counts as the app's child process).
+  nsExec::Exec 'taskkill /F /IM "${EXE}"'
+  Sleep 1500
 !macroend
 
 Section "MC VTuber" SecMain

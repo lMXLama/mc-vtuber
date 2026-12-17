@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.2.1
+- **Flüssiger:** Das Tracking (Gesicht, Körper, Hände) läuft jetzt in einem eigenen Hintergrund-Thread. Die App hängt nicht mehr, und es gehen weniger Webcam-Bilder verloren.
+- **Blinzeln:** Wieder zuverlässiger. Die Korrektur für „nach unten schauen“ hat echtes Blinzeln abgeschwächt, das ist behoben.
+- **Mikrofon:** Die Mikrofon- und Kameraliste wird jetzt immer gefüllt (vorher war sie nach dem Öffnen eines Avatars leer). Beim Wechsel der Mund-Quelle auf Mikrofon startet das Mikro automatisch.
+- **Updates:** „Neu starten & installieren“ hat die App geschlossen, aber nicht aktualisiert, weil sich der Installer selbst mit beendet hat. Behoben.
+
 ## 1.2.0
 - **Sprache:** Beim ersten Start Deutsch oder Englisch wählen, später unter Einstellungen änderbar. Auch Installer und Tray-Menü sind zweisprachig.
 - **Einführung:** Eine kurze Tour beim ersten Start zeigt, wie alles funktioniert (jederzeit unter Einstellungen erneut ansehen).

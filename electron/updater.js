@@ -17,6 +17,11 @@ function newer(a, b) {
   return false;
 }
 
+/** Start the installer via cmd's "start", so it is not a child process of this app. */
+function runDetached(file, args) {
+  spawn('cmd.exe', ['/d', '/c', `start "" "${file}" ${args}`], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true }).unref();
+}
+
 class Updater extends EventEmitter {
   constructor() {
     super();
@@ -88,11 +93,12 @@ class Updater extends EventEmitter {
   install() {
     if (this.state.status !== 'ready' || !this.file) return false;
     if (!this.state.supported) { this.set({ status: 'error', error: 'Updates gehen nur in der installierten Windows-App.' }); return false; }
-    spawn(this.file, ['/S'], { detached: true, stdio: 'ignore' }).unref();
+    // Started through cmd's "start" so the installer isn't a child of this app.
+    runDetached(this.file, '/S');
     this.installing = true;
     setTimeout(() => app.quit(), 300);
     return true;
   }
 }
 
-module.exports = { Updater, newer };
+module.exports = { Updater, newer, runDetached };

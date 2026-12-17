@@ -4,7 +4,7 @@ const { app, BrowserWindow, ipcMain, session, shell, clipboard, Tray, Menu, nati
 const path = require('path');
 const fs = require('fs');
 const { startServer } = require('./server');
-const { Updater } = require('./updater');
+const { Updater, runDetached } = require('./updater');
 
 // Keep tracking at full speed when the window is covered (e.g. by a fullscreen game)
 // or minimised. Without these, Windows reports the window as hidden and Chromium
@@ -277,7 +277,7 @@ app.on('before-quit', () => {
   // A downloaded update installs itself quietly when you close the app.
   if (updater && !updater.installing && appSettings.installOnQuit && updater.state.status === 'ready' && updater.state.supported) {
     updater.installing = true;
-    require('child_process').spawn(updater.file, ['/S', '--norun'], { detached: true, stdio: 'ignore' }).unref();
+    runDetached(updater.file, '/S --norun');
   }
 });
 app.on('will-quit', () => { globalShortcut.unregisterAll(); srv?.close(); });

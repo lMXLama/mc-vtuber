@@ -50,6 +50,9 @@ export class FaceTracker {
   }
 
   async init() {
+    // Preferred: a background thread, so tracking never makes the window stutter.
+    try { await this.initWorker(); return; }
+    catch (e) { console.warn('Tracking worker unavailable, running on the main thread', e); this.worker?.terminate(); this.worker = null; }
     this.fileset = await FilesetResolver.forVisionTasks(WASM);
     this.landmarker = await create(FaceLandmarker, this.fileset, {
       baseOptions: { modelAssetPath: FACE_MODEL },
@@ -63,13 +66,42 @@ export class FaceTracker {
     });
   }
 
+  initWorker() {
+    const w = new Worker('/src/track-worker.js', { type: 'module' });
+    this._calls = new Map(); this._callId = 0;
+    w.onmessage = ({ data }) => {
+      if (data.type === 'result') {
+        this._busy = false;
+        if (!data.skipped && this.stream) this._result = data;
+        return;
+      }
+      const cb = this._calls.get(data.id);
+      if (cb) { this._calls.delete(data.id); data.error ? cb.reject(new Error(data.error)) : cb.resolve(data); }
+    };
+    w.onerror = (e) => { for (const cb of this._calls.values()) cb.reject(new Error(e.message || 'Worker error')); this._calls.clear(); };
+    this.worker = w;
+    return this.call('init', { wasm: new URL(WASM, location.href).href, model: new URL(FACE_MODEL, location.href).href })
+      .then((r) => { this.fileset = true; this.landmarker = true; this.delegate = r.delegate; });
+  }
+  call(type, data = {}) {
+    const id = ++this._callId;
+    return new Promise((resolve, reject) => { this._calls.set(id, { resolve, reject }); this.worker.postMessage({ type, id, ...data }); });
+  }
+
   /** Turn body/arm tracking on (quality: 'lite' | 'full' | 'heavy') or off (null). */
   async setPose(quality) {
     if (quality === this.poseQuality) return;
-    this.pose?.close();
-    this.pose = null;
     this.poseQuality = quality;
     this.poseImage = this.poseWorld = null;
+    if (this.worker) {
+      this.pose = null;
+      try { await this.call('pose', { quality, model: quality ? new URL(POSE_MODEL(quality), location.href).href : null }); }
+      catch (e) { if (this.poseQuality === quality) this.poseQuality = null; throw e; }
+      if (this.poseQuality === quality && quality) this.pose = true;
+      return;
+    }
+    this.pose?.close?.();
+    this.pose = null;
     if (!quality) return;
     const pose = await create(PoseLandmarker, this.fileset, {
       baseOptions: { modelAssetPath: POSE_MODEL(quality) },
@@ -85,17 +117,23 @@ export class FaceTracker {
   /** Hand + finger tracking on/off. */
   async setHands(on) {
     if (!!on === !!this.handLm || this._handsLoading) return;
-    if (!on) { this.handLm.close(); this.handLm = null; this.hands = { left: null, right: null }; return; }
     this._handsLoading = true;
     try {
-      this.handLm = await create(HandLandmarker, this.fileset, {
-        baseOptions: { modelAssetPath: HAND_MODEL },
-        runningMode: 'VIDEO',
-        numHands: 2,
-        minHandDetectionConfidence: 0.5,
-        minHandPresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
-      });
+      if (this.worker) {
+        await this.call('hands', { on: !!on, model: new URL(HAND_MODEL, location.href).href });
+        this.handLm = on ? true : null;
+      } else if (!on) { this.handLm.close(); this.handLm = null; }
+      else {
+        this.handLm = await create(HandLandmarker, this.fileset, {
+          baseOptions: { modelAssetPath: HAND_MODEL },
+          runningMode: 'VIDEO',
+          numHands: 2,
+          minHandDetectionConfidence: 0.5,
+          minHandPresenceConfidence: 0.5,
+          minTrackingConfidence: 0.5,
+        });
+      }
+      if (!on) this.hands = { left: null, right: null };
     } finally { this._handsLoading = false; }
   }
 
@@ -130,6 +168,7 @@ export class FaceTracker {
   }
 
   stop() {
+    this._result = null;
     if (this.stream) for (const t of this.stream.getTracks()) t.stop();
     this.stream = null;
     this.video.srcObject = null;
@@ -157,48 +196,90 @@ export class FaceTracker {
   poll() {
     const v = this.video;
     if (!this.landmarker || !this.stream || v.readyState < 2) return false;
+    let fresh;
     if ('requestVideoFrameCallback' in v && !document.hidden) {   // frame callbacks pause while hidden
-      if (!this.newFrame) return false;              // no new webcam frame since last time
+      fresh = this.newFrame;
       this.newFrame = false;
     } else {
-      if (v.currentTime === this.lastVideoTime) return false;
+      fresh = v.currentTime !== this.lastVideoTime;
       this.lastVideoTime = v.currentTime;
     }
+    if (this.worker) {
+      // Hand the newest frame to the tracking thread (skip frames while it's still busy).
+      if (fresh && !this._busy) {
+        this._busy = true;
+        const ts = performance.now(), body = this.bodyTick();
+        createImageBitmap(v).then((bmp) => {
+          if (!this.stream) { bmp.close(); this._busy = false; return; }
+          this.worker.postMessage({ type: 'frame', bmp, ts, body }, [bmp]);
+        }, () => { this._busy = false; });
+      }
+      const r = this._result;
+      if (!r) return false;
+      this._result = null;
+      this.apply(r.face, r.pose, r.hands, r.ts, r.ms);
+      return true;
+    }
+    if (!fresh) return false;
     const ts = performance.now();
     const res = this.landmarker.detectForVideo(v, ts);
-    const tFace = performance.now();
-    this.faceMs += (tFace - ts - this.faceMs) * 0.1;
+    const ms = { face: performance.now() - ts };
+    const bs = {};
+    for (const c of res.faceBlendshapes?.[0]?.categories ?? []) bs[c.categoryName] = c.score;
+    const face = { landmarks: res.faceLandmarks?.[0] ?? null, matrix: res.facialTransformationMatrixes?.[0]?.data ?? null, bs };
+    let pose, hands;
+    if (this.bodyTick()) {
+      let t0 = performance.now();
+      if (this.pose) {
+        const pr = this.pose.detectForVideo(v, ts);
+        pose = { landmarks: pr.landmarks?.[0] ?? null, world: pr.worldLandmarks?.[0] ?? null };
+        ms.pose = performance.now() - t0;
+      }
+      t0 = performance.now();
+      if (this.handLm) { hands = this.handLm.detectForVideo(v, ts); ms.hands = performance.now() - t0; }
+    }
+    this.apply(face, pose, hands, ts, ms);
+    return true;
+  }
 
+  /** Body + hand trackers only run every Nth frame (performance setting). */
+  bodyTick() {
     this._poseTick = (this._poseTick || 0) + 1;
-    const bodyNow = this._poseTick >= this.bodyEvery;
-    if (bodyNow) this._poseTick = 0;
-    if (this.pose && bodyNow) {
-      const pr = this.pose.detectForVideo(v, ts);
+    if (this._poseTick < this.bodyEvery) return false;
+    this._poseTick = 0;
+    return true;
+  }
+
+  /** Take one frame's results (from the worker or the main thread). */
+  apply(face, pose, hands, ts, ms) {
+    this.faceMs += ((ms.face ?? this.faceMs) - this.faceMs) * 0.1;
+    if (ms.pose != null) this.poseMs += (ms.pose - this.poseMs) * 0.1;
+    if (ms.hands != null) this.handMs += (ms.hands - this.handMs) * 0.1;
+    if (pose && this.pose) {
       const { cutoff, beta } = this.smooth;
-      this.poseImage = this._poseImgS.apply(pr.landmarks?.[0] ?? null, ts, cutoff, beta * 0.02);
-      this.poseWorld = this._poseWorldS.apply(pr.worldLandmarks?.[0] ?? null, ts, cutoff, beta);
-      this.poseMs += (performance.now() - tFace - this.poseMs) * 0.1;
+      this.poseImage = this._poseImgS.apply(pose.landmarks, ts, cutoff, beta);
+      this.poseWorld = this._poseWorldS.apply(pose.world, ts, cutoff, beta);
     }
-    if (this.handLm && bodyNow) {
-      const t0 = performance.now();
-      this.trackHands(this.handLm.detectForVideo(v, ts), ts);
-      this.handMs += (performance.now() - t0 - this.handMs) * 0.1;
-    }
+    if (hands && this.handLm) this.trackHands(hands, ts);
     this._frames++;
     const now = performance.now();
     if (now - this._fpsT > 1000) { this.fps = (this._frames * 1000) / (now - this._fpsT); this._frames = 0; this._fpsT = now; }
 
     this.seq++;
-    this.landmarks = res.faceLandmarks?.[0] ?? null;
+    this.landmarks = face?.landmarks ?? null;
     if (this.landmarks) this.lastLandmarks = this.landmarks;
-    if (!res.facialTransformationMatrixes?.length) { this.raw = null; return true; }
-    this._m.fromArray(res.facialTransformationMatrixes[0].data);
+    if (!face?.matrix) { this.raw = null; return; }
+    this._m.fromArray(face.matrix);
     this._m.decompose(this._p, this._q, this._s);
     this._e.setFromQuaternion(this._q, 'YXZ');
-    const bs = {};
-    for (const c of res.faceBlendshapes?.[0]?.categories ?? []) bs[c.categoryName] = c.score;
-    // Looking down makes MediaPipe report half-closed eyes; take that back out.
-    const blink = (b, down) => Math.max(0, Math.min(1, (b ?? 0) - 0.55 * Math.max(0, (down ?? 0) - 0.2)));
+    const bs = face.bs;
+    // Looking down makes MediaPipe report half-closed eyes; take a little of that back out,
+    // but only for half-closed eyes, so real blinks stay strong.
+    const blink = (b, down) => {
+      b = b ?? 0;
+      const lookDown = Math.max(0, (down ?? 0) - 0.35);
+      return Math.max(0, Math.min(1, b - 0.5 * lookDown * Math.max(0, 1 - b * 1.4)));
+    };
     this.raw = {
       yaw: this._e.y, pitch: this._e.x, roll: this._e.z,
       x: this._p.x, y: this._p.y, z: this._p.z,            // centimetres-ish, camera space
@@ -209,7 +290,6 @@ export class FaceTracker {
       bs,
     };
     this.lastSeen = now;
-    return true;
   }
 
   /**
@@ -310,11 +390,11 @@ export class PoseFilter {
       p.lost = false;
       // Blinks relative to your calibrated resting eyes, with a little hysteresis so a
       // half-closed eye doesn't flicker. Mirror swaps which avatar eye responds.
-      const rel = (v, base) => clamp01((v - (base || 0)) / Math.max(0.2, 1 - (base || 0)));
+      const rel = (v, base) => { base = (base || 0) * 0.7; return clamp01((v - base) / Math.max(0.3, 1 - base)); };
       let vL = rel(good.blinkL, n.blinkL), vR = rel(good.blinkR, n.blinkR);
       if (!tr.winks) vL = vR = (vL + vR) / 2;
       const th = tr.blinkThreshold;
-      let L = this.hyst.L.update(vL, th, th - 0.1), R = this.hyst.R.update(vR, th, th - 0.1);
+      let L = this.hyst.L.update(vL, th, th - 0.07), R = this.hyst.R.update(vR, th, th - 0.07);
       if (tr.mirror) { [L, R] = [R, L]; [vL, vR] = [vR, vL]; }
       p.blinkL = L; p.blinkR = R;
       // Continuous eye closing for 3D avatars: fully shut a bit past the threshold.

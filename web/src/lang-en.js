@@ -279,6 +279,7 @@ export default {
   'Mund-Quelle': 'Mouth source',
   'Rauschunterdrückung': 'Noise suppression',
   'Mikrofon-Schwellen': 'Microphone thresholds',
+  'Mikrofon wählen und „Mikrofon starten“ drücken. Der Pegel unten rechts zeigt, ob es dich hört.': 'Choose your microphone and press “Start microphone”. The level meter at the bottom right shows whether it hears you.',
   'Mikro-Verstärkung (dB)': 'Mic gain (dB)',
   'Reden ab (dB)': 'Talking from (dB)',
   'Laut ab (dB)': 'Loud from (dB)',
